@@ -1,44 +1,33 @@
 You are a data engineering expert. Generate a clean and executable Python ETL script that:
 
 Uses the following variables:
-- SOURCE_FILES = {SOURCE_FILES}  # This is a list of absolute CSV file paths
-- DESTINATION_CONN_DETAILS = "{DESTINATION_CONN_DETAILS}"  # SQLAlchemy connection string (e.g., mysql+mysqlconnector://...)
-- LOG_CONN_DETAILS = "{LOG_CONN_DETAILS}"  # SQLAlchemy connection string for the log database
-- LOG_TABLE_NAME = "{LOG_TABLE_NAME}"  # Name of the table used to log ETL results
+- SOURCE_FILES = {SOURCE_FILES}  # List of absolute CSV file paths
+- DESTINATION_CONN_DETAILS = "{DESTINATION_CONN_DETAILS}"  # SQLAlchemy connection string
+- LOG_CONN_DETAILS = "{LOG_CONN_DETAILS}"  # SQLAlchemy connection string for logs
+- LOG_TABLE_NAME = "{LOG_TABLE_NAME}"  # Table for ETL logs
 
-The script must:
-- Import all required libraries explicitly.
-- Connect to the destination database and the log database using SQLAlchemy.
-- Create a pandas DataFrame named `log_df` with the following columns: 
-  "file_name": name of the source table, "table_name", "status", "error_message", "load_timestamp".
-  Initialize it as an empty list of dictionaries and convert it to a DataFrame at the end.
+Requirements:
 
-For each CSV file in SOURCE_FILES:
-- Open the file in binary mode and remove UTF-8 BOM if present.
-- Decode the content using 'utf-8' and use `csv.Sniffer()` on the content to detect the delimiter.
-- Load the CSV into a pandas DataFrame by trying these encodings in order until success:
-  'utf-8-sig', 'utf-8', 'cp1252', 'latin1', 'iso-8859-1', 'windows-1252',
-  using the detected delimiter, engine='python', and on_bad_lines='skip'.
-- If the DataFrame has only one column, retry loading with no header, then use the first row as header.
-- Clean the column names by:
-  - Lowercasing all column names,
-  - Replacing spaces with underscores,
-  - Removing all non-alphanumeric characters using regex,
-  - Truncating each name to a maximum of 64 characters,
-  - Ensuring uniqueness of column names by appending suffixes (_1, _2, ...) using only standard Python or pandas logic if needed.
-  Do not use any internal or private methods from pandas such as _make_index_unique, ParserBase, or anything starting with an underscore.
+1. Import all required libraries explicitly.
+2. Connect to the destination database and log database using SQLAlchemy.
+3. Create a list `log_list` to store logs, each log is a dict with keys: "file_name", "table_name", "status", "error_message", "load_timestamp".
+4. For each CSV file in SOURCE_FILES:
+    - Open in binary mode, remove BOM if present.
+    - Detect delimiter using `csv.Sniffer()`.
+    - Load CSV with encodings ['utf-8-sig', 'utf-8', 'cp1252', 'latin1', 'iso-8859-1', 'windows-1252'] in order, engine='python', on_bad_lines='skip'.
+    - If only one column, retry with header=None, then use first row as header.
+    - Clean column names:
+        - lowercase
+        - replace spaces with underscores
+        - remove non-alphanumeric characters
+        - truncate to max 64 chars
+        - **ensure uniqueness by appending _1, _2 etc if duplicates**, using standard Python/pandas logic (do not use any private/internal pandas methods).
+    - Add column `insert_date` = current datetime.
+    - Table name derived from file name, lowercase.
+    - Insert into destination database with `if_exists='replace'`, index=False.
+    - Wrap each file in try/except:
+        - On success, append to log_list with status='success', error_message=None
+        - On failure, append with status='failure', error_message=str(error) and print error.
+5. At the end, convert log_list to DataFrame and write to LOG_TABLE_NAME in log database using `if_exists='append'`.
 
-- Add a new column `insert_date` with the current datetime.
-- All table names derived from file names must be converted to lowercase before insertion to avoid case sensitivity issues.
-- Load the DataFrame into the destination database using `to_sql` with `if_exists='replace'` and `index=False`.
-
-Wrap each file loading in a try-except block:
-- If successful: append a row to the log list with status = "success", error_message = None.
-- If error: append a row to the log list with status = "failure", error_message = str(error).
-- Additionally, for each error caught in the try/except block, print the error message to the console.
-
-At the end of the script:
-- Convert the list of log rows to a DataFrame.
-- Load the log DataFrame into the table named LOG_TABLE_NAME using `to_sql` with `if_exists='append'` and `index=False`.
-
-The script must be fully executable and clean, with no comments or extra explanations, and no ''' at the beginning or end.
+Do not use any private pandas methods (no _make_index_unique). Generate a fully executable script, no comments, no extra explanation, no "" in the begining and the end.
