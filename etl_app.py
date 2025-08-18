@@ -7,7 +7,9 @@ from dotenv import load_dotenv
 import importlib.util
 import openai
 
+# =============================
 # Chargement clé OpenAI
+# =============================
 load_dotenv()
 OPENAI_API_KEY = os.getenv("OPENAI_API_KEY")
 if not OPENAI_API_KEY:
@@ -15,12 +17,17 @@ if not OPENAI_API_KEY:
     st.stop()
 openai.api_key = OPENAI_API_KEY
 
+# =============================
 # Répertoires
+# =============================
 PROMPT_DIR = "Prompts"
 OUTPUT_DIR = "generated_scripts"
 os.makedirs(PROMPT_DIR, exist_ok=True)
 os.makedirs(OUTPUT_DIR, exist_ok=True)
 
+# =============================
+# Fonctions utilitaires
+# =============================
 def list_prompt_files():
     return [f for f in os.listdir(PROMPT_DIR) if f.endswith(".txt")]
 
@@ -31,7 +38,8 @@ def read_prompt_file(filename):
 def generate_code(prompt):
     response = openai.ChatCompletion.create(
         model="gpt-3.5-turbo",
-        messages=[{"role":"user", "content":prompt}],
+        messages=[{"role": "system", "content": "You generate executable Python ETL scripts."},
+                  {"role": "user", "content": prompt}],
         temperature=0.2
     )
     return response.choices[0].message.content.strip()
@@ -64,36 +72,54 @@ def run_script(path):
     except subprocess.CalledProcessError as e:
         return e.stdout, e.stderr
 
+# =============================
+# Fonctions Git
+# =============================
 def git_init_if_needed(repo_path, remote_url):
     if not os.path.exists(os.path.join(repo_path, ".git")):
         subprocess.run(["git", "init"], cwd=repo_path, check=True)
         subprocess.run(["git", "remote", "add", "origin", remote_url], cwd=repo_path, check=True)
 
-def git_pull_rebase(repo_path):
-    subprocess.run(["git", "pull", "--rebase", "origin", "master"], cwd=repo_path)
+def git_checkout_branch(repo_path, branch_name):
+    """Créer ou se placer sur la branche spécifiée"""
+    result = subprocess.run(
+        ["git", "rev-parse", "--verify", branch_name],
+        cwd=repo_path,
+        capture_output=True,
+        text=True
+    )
+    if result.returncode != 0:
+        subprocess.run(["git", "checkout", "-b", branch_name], cwd=repo_path, check=True)
+    else:
+        subprocess.run(["git", "checkout", branch_name], cwd=repo_path, check=True)
 
-def git_add_commit_push(repo_path, message):
+def git_add_commit_push(repo_path, branch_name, message):
     subprocess.run(["git", "add", "."], cwd=repo_path, check=True)
     try:
         subprocess.run(["git", "commit", "-m", message], cwd=repo_path, check=True)
     except subprocess.CalledProcessError:
         pass  # rien à commit
-    result = subprocess.run(["git", "push", "-u", "origin", "master"], cwd=repo_path)
+    subprocess.run(["git", "pull", "--rebase", "origin", branch_name], cwd=repo_path)
+    result = subprocess.run(["git", "push", "-u", "origin", branch_name], cwd=repo_path)
     return result.returncode == 0
 
-# === UI Streamlit ===
+def git_status(repo_path):
+    result = subprocess.run(["git", "status", "-s"], cwd=repo_path, capture_output=True, text=True)
+    return result.stdout.strip()
 
-st.title("🧠 Générateur ETL & Création DB + Push Git via Prompts OpenAI")
+# =============================
+# Interface Streamlit
+# =============================
+st.title("🧠 Générateur ETL & Push Git via Prompts OpenAI")
 
-repo_path = st.text_input("📂 Chemin local dépôt Git (ex: .)", value=os.getcwd())
+repo_path = st.text_input("📂 Chemin local dépôt Git", value=os.getcwd())
 remote_url = st.text_input("🔗 URL Git distant (HTTPS ou SSH)")
 
 prompts = list_prompt_files()
 selected_prompt = st.selectbox("📌 Choisir un prompt", prompts)
 
-# Variables dynamiques selon prompt sélectionné
+# Gestion des paramètres selon le prompt choisi
 params = {}
-
 if selected_prompt == "01_create_database.txt":
     st.subheader("Paramètres création bases de données")
     params["DESTINATION_TYPE"] = st.radio("Type SGBD", ["mysql", "sqlite"])
@@ -122,16 +148,20 @@ elif selected_prompt == "03_load_ods.txt":
         params["SOURCE_FILES"] = "[]"
         params["SOURCE_TYPE"] = "none"
 
-    params["DESTINATION_CONN_DETAILS"] = st.text_input("Connexion base ODS (MySQL ou SQLite, ex: mysql+mysqlconnector://user:pwd@host:3306/ods_db ou sqlite:///ods.db)")
-    params["LOG_CONN_DETAILS"] = st.text_input("Connexion base logs (MySQL ou SQLite, ex: mysql+mysqlconnector://user:pwd@host:3306/logs_db ou sqlite:///logs.db)")
+    params["DESTINATION_CONN_DETAILS"] = st.text_input("Connexion base ODS")
+    params["LOG_CONN_DETAILS"] = st.text_input("Connexion base logs")
     params["LOG_TABLE_NAME"] = st.text_input("Nom table logs", "etl_log")
 
 else:
-    st.info("Paramètres spécifiques pour ce prompt non définis. Le prompt sera envoyé brut à OpenAI.")
+    st.info("Paramètres spécifiques non définis pour ce prompt.")
 
+# Actions
 gen_button = st.button("🧠 Générer le script Python")
 exec_button = st.button("▶️ Exécuter le script généré")
 push_button = st.button("🚀 Commit & Push vers GitHub")
+
+branch_name = st.text_input("🌿 Nom de la branche Git", value="main")
+commit_message = st.text_input("✏️ Message de commit", value=f"Auto commit {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
 
 script_path = os.path.join(OUTPUT_DIR, "generated_script.py")
 
@@ -172,11 +202,12 @@ if push_button:
     else:
         try:
             git_init_if_needed(repo_path, remote_url)
-            git_pull_rebase(repo_path)
-            msg = f"Auto commit {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}"
-            success = git_add_commit_push(repo_path, msg)
+            git_checkout_branch(repo_path, branch_name)
+
+            success = git_add_commit_push(repo_path, branch_name, commit_message)
             if success:
-                st.success("✅ Push Git réussi !")
+                st.success(f"✅ Push Git réussi sur `{branch_name}` !")
+                st.text_area("📌 État du dépôt :", git_status(repo_path), height=200)
             else:
                 st.error("❌ Échec du push Git.")
         except Exception as e:
