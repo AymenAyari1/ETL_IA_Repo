@@ -1,0 +1,6 @@
+dotenv
+logging
+os
+pandas
+sqlalchemy
+typing

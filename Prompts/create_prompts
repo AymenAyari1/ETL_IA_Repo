@@ -1,0 +1,72 @@
+import os
+
+
+# 📁 Répertoire existant
+PROMPT_DIR = "Prompts"
+
+# ✅ Vérifie que le dossier existe
+if not os.path.exists(PROMPT_DIR):
+    raise FileNotFoundError(f"❌ Le dossier '{PROMPT_DIR}' n'existe pas. Veuillez le créer d'abord.")
+
+
+# 📚 Liste des étapes ETL avec contenu de prompt générique
+prompts = {
+    "01_extract.txt": """You are a data engineering expert. Generate a Python script that:
+- Connects to a data source, such as:
+  - A MySQL database using a variable MYSQL_CONN for authentication
+  - Or a CSV file using a variable CSV_PATH
+- Reads the data into a pandas DataFrame
+- Adds appropriate error handling and logging
+- Does not include hardcoded credentials or file paths
+""",
+
+    "02_transform.txt": """You are a data engineering expert. Generate a Python script that:
+- Cleans and transforms a pandas DataFrame
+- Handles missing values, removes duplicates, and applies formatting rules
+- Creates new calculated columns where needed
+- Ensures column data types are consistent
+- Includes logging of each step
+""",
+
+    "03_load_ods.txt": """You are a data engineering expert. Generate a Python script that:
+- Loads a pandas DataFrame into an Operational Data Store (ODS)
+- Uses a variable ODS_CONN for the database connection string
+- Uses a variable ODS_TABLE_NAME as the target table
+- Includes upsert logic if needed (insert or update)
+- Adds error handling and logs all operations
+""",
+
+    "04_load_dwh.txt": """You are a data engineering expert. Generate a Python script that:
+- Loads data from the ODS into a Data Warehouse (DWH)
+- Uses variables DWH_CONN and DWH_TABLE_NAME for connection and table name
+- Applies type conversions and dimensional modeling logic
+- Tracks load time and volume
+- Logs all operations and handles failures gracefully
+""",
+
+    "05_logging.txt": """You are a data engineering expert. Generate a Python script that:
+- Implements a robust logging system for all ETL steps
+- Logs success, failure, timestamps, and row counts
+- Can log to a local file or to a database using a variable LOG_DB_CONN
+""",
+
+    "06_orchestration.txt": """You are a data engineering expert. Generate a Python script that:
+- Orchestrates ETL tasks in sequence
+- Calls previously generated Python scripts in the correct order
+- Waits for each task to complete and logs its result
+- Optionally integrates with a scheduler like cron or Apache Airflow
+""",
+
+    "07_testing.txt": """You are a data engineering expert. Generate a Python script that:
+- Implements data validation tests after each ETL step
+- Checks for nulls, duplicates, and value ranges
+- Logs all test results and raises alerts if thresholds are exceeded
+"""
+}
+
+# 📝 Écriture des fichiers
+for filename, content in prompts.items():
+    with open(os.path.join(PROMPT_DIR, filename), "w", encoding="utf-8") as f:
+        f.write(content.strip())
+
+print("✅ Prompts generated successfully in the 'Prompts/' directory.")

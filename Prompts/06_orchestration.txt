@@ -1,0 +1,5 @@
+You are a data engineering expert. Generate a Python script that:
+- Orchestrates ETL tasks in sequence
+- Calls previously generated Python scripts in the correct order
+- Waits for each task to complete and logs its result
+- Optionally integrates with a scheduler like cron or Apache Airflow

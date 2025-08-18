@@ -1,0 +1,4 @@
+You are a data engineering expert. Generate a Python script that:
+- Implements data validation tests after each ETL step
+- Checks for nulls, duplicates, and value ranges
+- Logs all test results and raises alerts if thresholds are exceeded

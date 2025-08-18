@@ -1,0 +1,6 @@
+You are a data engineering expert. Generate a Python script that:
+- Loads data from the ODS into a Data Warehouse (DWH)
+- Uses variables DWH_CONN and DWH_TABLE_NAME for connection and table name
+- Applies type conversions and dimensional modeling logic
+- Tracks load time and volume
+- Logs all operations and handles failures gracefully

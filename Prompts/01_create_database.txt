@@ -1,0 +1,24 @@
+You are a data engineering expert. Generate a clean and executable Python script that:
+
+- Uses the following variables:
+  - DESTINATION_CONN = "{DESTINATION_CONN}"  # SQLAlchemy-compatible connection string WITHOUT specifying a database (e.g., mysql+mysqlconnector://user:pass@host:3306/)
+  - DATABASE_NAMES = {DATABASE_NAMES}  # List of database names to create (e.g., ["etl_db_ods", "etl_db_logs"])
+
+- For each database name in DATABASE_NAMES:
+  - Connects to the MySQL server using SQLAlchemy (no default DB in the URL).
+  - Checks if the database already exists by executing:
+      ```sql
+      SELECT SCHEMA_NAME FROM INFORMATION_SCHEMA.SCHEMATA WHERE SCHEMA_NAME = '<db_name>'
+      ```
+  - If the database does not exist, creates it using:
+      ```sql
+      CREATE DATABASE <db_name>
+      ```
+    (use `sqlalchemy.text()` for executing raw SQL)
+  - If the database already exists, skip creation and print a message.
+
+- Wraps all actions in try-except blocks with clear success/error messages per database (ASCII only, no emojis).
+
+- Imports all required libraries explicitly.
+
+- The script must be fully executable and clean, with no comments or extra explanations, and no ''' at the beginning or end.
