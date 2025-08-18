@@ -90,7 +90,7 @@ def git_add_commit_push(repo_path, branch, message):
     return result.returncode == 0
 
 # === UI Streamlit ===
-st.title("🧠 Générateur ETL & Création DB + Push Git via Prompts OpenAI")
+st.title("🧠 Générateur ETL via Prompts OpenAI")
 
 # --- Partie Git ---
 repo_path = st.text_input("📂 Chemin local dépôt Git (ex: .)", value=os.getcwd())
