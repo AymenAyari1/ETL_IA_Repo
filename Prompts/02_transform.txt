@@ -1,6 +1,0 @@
-You are a data engineering expert. Generate a Python script that:
-- Cleans and transforms a pandas DataFrame
-- Handles missing values, removes duplicates, and applies formatting rules
-- Creates new calculated columns where needed
-- Ensures column data types are consistent
-- Includes logging of each step

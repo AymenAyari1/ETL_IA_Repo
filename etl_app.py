@@ -111,6 +111,29 @@ if selected_prompt == "01_create_database.txt":
     dbs = st.text_area("Noms des bases à créer (séparés par virgules)", "etl_db_1,etl_db_2")
     params["DATABASE_NAMES"] = str([db.strip() for db in dbs.split(",") if db.strip()])
 
+elif selected_prompt == "02_create_tables.txt":
+    st.subheader("Paramètres création des tables")
+    uploaded_files = st.file_uploader("Importer fichiers (CSV, Excel)", accept_multiple_files=True)
+    if uploaded_files:
+        saved_paths = []
+        for file in uploaded_files:
+            save_path = os.path.join(OUTPUT_DIR, file.name)
+            with open(save_path, "wb") as f:
+                f.write(file.getbuffer())
+            saved_paths.append(save_path)
+        params["SOURCE_FILES"] = str(saved_paths)
+    else:
+        params["SOURCE_FILES"] = "[]"
+
+    params["DESTINATION_CONN_DETAILS"] = st.text_input(
+        "Connexion base destination (MySQL ou SQLite, ex: mysql+mysqlconnector://user:pwd@host:3306/ods_db ou sqlite:///ods.db)"
+    )
+    # Ajout : connexion base de logs + nom de la table de logs
+    params["LOG_CONN_DETAILS"] = st.text_input(
+        "Connexion base logs (MySQL ou SQLite, ex: mysql+mysqlconnector://user:pwd@host:3306/logs_db ou sqlite:///logs.db)"
+    )
+    params["LOG_TABLE_NAME"] = st.text_input("Nom table logs", "etl_log")
+
 elif selected_prompt == "03_load_ods.txt":
     st.subheader("Paramètres import ODS")
     uploaded_files = st.file_uploader("Importer fichiers (CSV, Excel)", accept_multiple_files=True)
@@ -132,8 +155,8 @@ elif selected_prompt == "03_load_ods.txt":
         params["SOURCE_FILES"] = "[]"
         params["SOURCE_TYPE"] = "none"
 
-    params["DESTINATION_CONN_DETAILS"] = st.text_input("Connexion base ODS (MySQL ou SQLite, ex: mysql+mysqlconnector://user:pwd@host:3306/ods_db ou sqlite:///ods.db)")
-    params["LOG_CONN_DETAILS"] = st.text_input("Connexion base logs (MySQL ou SQLite, ex: mysql+mysqlconnector://user:pwd@host:3306/logs_db ou sqlite:///logs.db)")
+    params["DESTINATION_CONN_DETAILS"] = st.text_input("Connexion base ODS (MySQL ou SQLite)")
+    params["LOG_CONN_DETAILS"] = st.text_input("Connexion base logs (MySQL ou SQLite)")
     params["LOG_TABLE_NAME"] = st.text_input("Nom table logs", "etl_log")
 
 else:

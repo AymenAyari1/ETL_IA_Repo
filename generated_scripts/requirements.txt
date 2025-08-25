@@ -1,3 +1,7 @@
+chardet
 csv
+numpy
+openpyxl
 pandas
 sqlalchemy
+xlrd

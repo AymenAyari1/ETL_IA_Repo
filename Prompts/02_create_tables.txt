@@ -1,0 +1,42 @@
+You are a data engineering expert. Generate a clean and executable Python script that:
+
+Uses the following variables:
+- SOURCE_FILES = {SOURCE_FILES}  # List of absolute CSV or Excel file paths
+- DESTINATION_CONN_DETAILS = "{DESTINATION_CONN_DETAILS}"  # SQLAlchemy connection string
+- LOG_CONN_DETAILS = "{LOG_CONN_DETAILS}"  # SQLAlchemy connection string for logs
+- LOG_TABLE_NAME = "{LOG_TABLE_NAME}"  # Table for ETL logs
+
+The script must:
+- Import all required libraries explicitly.
+- Connect to the destination database using SQLAlchemy.
+- Create a list `log_list` to store logs, each log is a dict with keys: "file_name", "table_name", "status", "number_of_loaded_rows", "database_name", "error_message", "load_timestamp".
+- The "file_name" in the log table must be only the file name (without path).
+- For each file in SOURCE_FILES:
+  - Detect whether it is CSV or Excel.
+  - If CSV:
+    - Detect the delimiter by:
+        * Open the file in binary mode (`rb`) and read the first 2048 bytes.
+        * Decode those bytes to text using `.decode("utf-8", errors="ignore")`.
+        * Pass the decoded text to `csv.Sniffer().sniff()`.
+        * If Sniffer fails, try delimiters `[';', ',', '\t', '|']` until success.
+    - Attempt to read the file inside a loop of encodings: ['utf-8-sig', 'utf-8', 'cp1252', 'latin1', 'iso-8859-1', 'windows-1252'] until success.
+    - If all encodings fail, raise an explicit error with the file name.
+  - If Excel, read using pd.read_excel.
+  - If the DataFrame has only one column, retry loading with no header, then use the first row as header.
+  - Clean the column names by:
+    - Lowercasing,
+    - Replacing spaces with underscores,
+    - Removing all non-alphanumeric characters with regex,
+    - Truncating to max 64 characters,
+    - Ensuring uniqueness by appending suffixes (_1, _2, …) if needed.
+  - Add column `insert_date` = current datetime.
+  - Derive the SQL table name from the file name (without extension), convert to lowercase.
+  - Create only the table schema in the database using `df.head(0).to_sql` with if_exists='fail' (never overwrite). Do not insert any rows.
+  - Convert log_list to DataFrame and write to LOG_TABLE_NAME in log database using `if_exists='append'`.
+  - Wrap each file in try/except:
+        - On success, append to log_list with status='success', error_message=None
+        - On failure, append with status='failure', error_message=str(error) and print error.
+
+- At the end, use sqlalchemy.inspect to get all table names and print a summary of created tables.
+
+Do not use any private pandas methods (no _make_index_unique). Do not use pd.io.sql.get_schema. Generate a fully executable script, no comments, no extra explanation, no "" in the beginning or end.
